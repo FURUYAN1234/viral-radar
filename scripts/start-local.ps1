@@ -80,9 +80,16 @@ function Get-DependencyFingerprint([string]$AppRoot, [string]$NodePath) {
 function Test-Dependencies([string]$AppRoot, [string]$NodePath, [string]$NpmCli, [string]$Fingerprint, [string]$Probe = "await import('vite'); const e = await import('esbuild'); e.transformSync('let x=1');", [switch]$LinkedApp) {
     $marker = Join-Path $AppRoot 'node_modules/.monogatari-install'
     try {
+        $markerMatches = (Test-Path -LiteralPath $marker -PathType Leaf) -and (Get-Content -LiteralPath $marker -Raw).Trim() -eq $Fingerprint
+        if (-not $markerMatches) {
+            # A fresh or incomplete installation has no lockfiles to compare.
+            $sourceLock = Join-Path $AppRoot 'package-lock.json'
+            $installedLock = Join-Path $AppRoot 'node_modules/.package-lock.json'
+            if (-not (Test-Path -LiteralPath $sourceLock -PathType Leaf) -or -not (Test-Path -LiteralPath $installedLock -PathType Leaf)) { return $false }
+        }
         & $NodePath --input-type=module -e $Probe 2>$null | Out-Null
         if ($LASTEXITCODE -ne 0) { return $false }
-        if ((Test-Path -LiteralPath $marker) -and (Get-Content -LiteralPath $marker -Raw).Trim() -eq $Fingerprint) { return $true }
+        if ($markerMatches) { return $true }
 
         # The MCP launcher also installs these dependencies. Confirm its npm installation against this source lockfile.
         $verifyLock = @'
