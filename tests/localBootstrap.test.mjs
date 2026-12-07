@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -10,7 +10,10 @@ import { fileURLToPath } from 'node:url';
 const root = fileURLToPath(new URL('..', import.meta.url));
 const quote = value => `'${value.replaceAll("'", "''")}'`;
 function run(script, cwd = root) {
-  return spawnSync('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-Command', `. ${quote(resolve(root, 'scripts/start-local.ps1'))}; ${script}`], { cwd, encoding: 'utf8', timeout: 15000 });
+  // Windows PowerShell can take longer than 15 seconds to start on a busy machine.
+  const result = spawnSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-Command', `. ${quote(resolve(root, 'scripts/start-local.ps1'))}; ${script}`], { cwd, encoding: 'utf8', timeout: 90000 });
+  if (result.error) throw result.error;
+  return result;
 }
 const windows = { skip: process.platform !== 'win32' };
 
@@ -46,8 +49,11 @@ test('a leftover setup marker does not hide broken dependencies or a changed loc
   try {
     mkdirSync(join(dir, 'node_modules'));
     writeFileSync(join(dir, 'node_modules/.monogatari-install'), 'fixture');
-    const check = run(`if (Test-Dependencies ${quote(dir)} ${quote(process.execPath)} 'fixture') { throw 'Broken dependency accepted' }; if (Test-Dependencies ${quote(dir)} ${quote(process.execPath)} 'changed') { throw 'Changed lockfile accepted' }`, dir);
+    const npmCli = join(dirname(process.execPath), 'node_modules', 'npm', 'bin', 'npm-cli.js');
+    const check = run(`if (Test-Dependencies ${quote(dir)} ${quote(process.execPath)} ${quote(npmCli)} 'fixture') { throw 'Broken dependency accepted' }; if (Test-Dependencies ${quote(dir)} ${quote(process.execPath)} ${quote(npmCli)} 'changed' 'void 0') { throw 'Changed lockfile accepted' }`, dir);
     assert.equal(check.status, 0, check.stderr);
+    const intact = run(`if (-not (Test-Dependencies ${quote(dir)} ${quote(process.execPath)} ${quote(npmCli)} 'fixture' 'void 0')) { throw 'Intact marker rejected' }`, dir);
+    assert.equal(intact.status, 0, intact.stderr);
     const fingerprint = run(`Get-DependencyFingerprint ${quote(root)} ${quote(process.execPath)}`);
     assert.equal(fingerprint.status, 0, fingerprint.stderr);
     assert.match(fingerprint.stdout, /[A-F0-9]{64}\/v\d+\.\d+\.\d+\/(x64|arm64)/);
