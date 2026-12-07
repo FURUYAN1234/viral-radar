@@ -14,7 +14,7 @@ Read the Japanese A4 guides from the app header; each opens in a separate tab an
 
 [Illustrated guide / 個別解説](https://note.com/happy_duck780/n/ncc593101d77f)
 
-[Release notes / 更新内容](docs/releases/v1.5.2.md)
+[Release notes / 更新内容](docs/releases/v1.5.3.md)
 
 ### Stop AI communication / AI通信の強制切断
 
@@ -22,7 +22,7 @@ The red **Stop AI communication** button stays at the upper right and is enabled
 
 
 
-**v1.5.2**: One source for GitHub Pages and local use. X is enabled only when running locally; public Web research and AI story planning work on both. / **GitHub Pagesとローカルで同じソースを使います。X連携はローカル起動時だけ利用できます。** 公開Webの背景情報と任意のXの反応を生成AIが照合し、漫画・動画・小説の企画へ反映します。[User guide / 利用ガイド](docs/x-api.md) · [Release notes / 変更内容](docs/releases/v1.5.2.md)
+**v1.5.3**: One source for GitHub Pages and local use. X is enabled only when running locally; public Web research and AI story planning work on both. / **GitHub Pagesとローカルで同じソースを使います。X連携はローカル起動時だけ利用できます。** 公開Webの背景情報と任意のXの反応を生成AIが照合し、漫画・動画・小説の企画へ反映します。[User guide / 利用ガイド](docs/x-api.md) · [Release notes / 変更内容](docs/releases/v1.5.3.md)
 
 | Feature / 機能 | GitHub Pages / 公開Web版 | Download and run locally / ダウンロードしてローカル起動 |
 | --- | --- | --- |
@@ -49,7 +49,7 @@ Demo URL / デモサイト: [https://furuyan1234.github.io/viral-radar/](https:/
 [Local launch instructions / ローカル起動手順](#local-setup) · X and AI API usage are billed separately by each provider. / X APIと生成AIの利用料金は各事業者へ別途かかります。
 
 
-![Version](https://img.shields.io/badge/version-1.5.2-0f766e)
+![Version](https://img.shields.io/badge/version-1.5.3-0f766e)
 ![Framework](https://img.shields.io/badge/framework-Vite-646cff)
 ![Runtime](https://img.shields.io/badge/runtime-browser%20%2B%20local%20Vite-111827)
 ![API](https://img.shields.io/badge/API-OpenAI%20%2F%20Gemini-2563eb)
@@ -697,6 +697,13 @@ It does not call the other apps at runtime. Each app works independently. / た�
 
 ## Changelog / 更新履歴
 
+### v1.5.3 (2026-12-07)
+
+On Windows, `start_monogatari_buzz_maker.bat` prepares Node.js, app dependencies and the MCP build. Codex can use the same runtime via the Windows MCP guide.
+
+Windowsでは `start_monogatari_buzz_maker.bat` がNode.js・アプリの依存関係・MCP接続用のビルドを準備します。CodexもMCP導入ガイドの登録例から同じ実行環境を利用できます。
+
+
 ### v1.2.10 (2026-10-27)
 
 - Added GPT-6.1 Terra between Sol and GPT-6 Sol in the OpenAI selection and fallback route at $1 input / $5 output per million tokens. Preserved Viral Radar's GPT-4 compatibility choices and Gemini route. / OpenAIの選択肢とフォールバックでGPT-6.1 TerraをSolとGPT-6 Solの間に追加しました。入力$1・出力$5／100万トークンです。Viral RadarのGPT-4互換選択肢とGemini経路は維持しています。
@@ -788,20 +795,27 @@ Emergency stop is hidden until a provider key is connected, with no reserved sto
 
 ## Local MCP / ローカルMCP
 
-Windows users can start/stop the service, check for a release, and stage an update from `Launch-MCP.cmd`. Open the local app and click **MCP接続** to pair from the application itself. / Windowsでは `Launch-MCP.cmd` からMCPの起動・停止、更新確認・適用を行えます。起動した画面の **MCP接続** でも接続できます。更新候補は公開Releaseが指すコミットのソースから別フォルダへビルドし、成功後に切替先を記録します。作業中の画面は保存後に停止してください。
+After starting `start_monogatari_buzz_maker.bat`, Windows users can start/stop the service, check for a release, and stage an update from `Launch-MCP.cmd`. Open the local app and click **MCP接続** to pair from the application itself. / Windowsでは通常の `start_monogatari_buzz_maker.bat` で初回準備が済んだら、`Launch-MCP.cmd` からMCPの起動・停止、更新確認・適用を行えます。起動した画面の **MCP接続** でも接続できます。更新候補は公開Releaseが指すコミットのソースから別フォルダへビルドし、成功後に切替先を記録します。作業中の画面は保存後に停止してください。
 
-The MCP server starts a build-verified copy on loopback port `45934`. Install the dependencies and build this application's source before configuring Codex. The API key is entered in the application's normal browser UI and is not passed to MCP. / MCPサーバーはビルドを照合し、ローカルの `45934` 番で対象アプリを起動します。このアプリのソースを展開して依存関係を入れ、ビルドしてからCodexに登録します。APIキーは通常のアプリ画面で入力します。
+The MCP server opens a verified local build on loopback port `45934`. Enter API keys in the app. / MCPは照合済みのビルドをローカルの `45934` 番で起動します。APIキーはアプリの画面で入力します。
 
 ```powershell
-npm ci
-npm --prefix mcp ci
-npm run build
-codex mcp add viral-radar -- node "C:\absolute\path\to\viral-radar\Launch-Codex-MCP.mjs"
+codex mcp add viral-radar -- powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "C:\path\to\viral-radar\mcp\launcher.ps1" -Action Stdio
 ```
 
 Call `buzz_connection` and open its one-time URL in the same Codex chat's in-app browser. Wait for `MCP 接続済み`, then run `buzz_generate_brief` with a unique `requestId`. Read `buzz_job_get` until it returns a terminal state. Check the existing result before retrying an `unknown` job. / `buzz_connection` の一時URLを実行チャットの内蔵ブラウザーで開き、自動接続を確認します。ジョブは `buzz_job_get` で結果まで追跡してください。MCP接続をAI側で確立できない場合は、対象アプリの画面を示してユーザーに接続を依頼します。
 
 The job returns Markdown with source links and completed planning prompts. Give the selected prompt to Story Maker as the brief. / 根拠リンク付きのMarkdownと企画プロンプトを返します。採用案をStory Makerの補足指示へ渡せます。
+
+### Build from the command line / ソースから手動でビルドする
+
+For a development build with Node.js installed, install dependencies from both lockfiles and build the app. / Node.jsを使って開発する場合は、ソースの展開先で本体とMCPの依存関係を入れ、ビルドします。
+
+```powershell
+npm ci
+npm --prefix mcp ci
+npm run build
+```
 
 ## CLIP Drop / 習作・ベータ版
 

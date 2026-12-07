@@ -1,4 +1,4 @@
-param([switch]$NoBrowser)
+param([switch]$NoBrowser, [switch]$NodePathOnly)
 
 $ErrorActionPreference = 'Stop'
 # A caller using PowerShell 7 may pass a module path that omits Windows PowerShell's built-ins.
@@ -151,6 +151,7 @@ function Start-Monogatari([string]$AppRoot, [bool]$OpenBrowser) {
     try {
         try {
             $nodePath = Get-LocalNode $runtimeRoot
+            if ($NodePathOnly) { return $nodePath }
             $npmCli = Join-Path (Split-Path $nodePath) 'node_modules/npm/bin/npm-cli.js'
             $env:Path = (Split-Path $nodePath) + ';' + $env:Path
             $fingerprint = Get-DependencyFingerprint $AppRoot $nodePath
