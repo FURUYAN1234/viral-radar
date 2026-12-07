@@ -77,10 +77,10 @@ function Get-DependencyFingerprint([string]$AppRoot, [string]$NodePath) {
     return "$lockHash/$nodeIdentity"
 }
 
-function Test-Dependencies([string]$AppRoot, [string]$NodePath, [string]$NpmCli, [string]$Fingerprint) {
+function Test-Dependencies([string]$AppRoot, [string]$NodePath, [string]$NpmCli, [string]$Fingerprint, [string]$Probe = "await import('vite'); const e = await import('esbuild'); e.transformSync('let x=1');", [switch]$LinkedApp) {
     $marker = Join-Path $AppRoot 'node_modules/.monogatari-install'
     try {
-        & $NodePath --input-type=module -e "await import('vite'); const e = await import('esbuild'); e.transformSync('let x=1');" 2>$null | Out-Null
+        & $NodePath --input-type=module -e $Probe 2>$null | Out-Null
         if ($LASTEXITCODE -ne 0) { return $false }
         if ((Test-Path -LiteralPath $marker) -and (Get-Content -LiteralPath $marker -Raw).Trim() -eq $Fingerprint) { return $true }
 
@@ -90,21 +90,57 @@ import {readFileSync} from 'node:fs';
 const wanted = JSON.parse(readFileSync('package-lock.json', 'utf8')).packages;
 const installed = JSON.parse(readFileSync('node_modules/.package-lock.json', 'utf8')).packages;
 if (!Object.keys(installed).length || Object.entries(installed).some(([name, pkg]) => {
-  const expected = wanted[name];
+  // npm records the current version of a linked local app in its installed lock.
+  const isLinkedApp = name === '..' && Object.values(wanted).some(entry => entry.link && entry.resolved === name);
+  const expected = isLinkedApp ? JSON.parse(readFileSync('../package.json', 'utf8')) : wanted[name];
   return !expected || expected.version !== pkg.version || expected.integrity !== pkg.integrity;
 })) process.exitCode = 1;
 '@
         $verifyLock | & $NodePath --input-type=module 2>$null | Out-Null
         if ($LASTEXITCODE -ne 0) { return $false }
-        & $NodePath $NpmCli ls --all --json 2>$null | Out-Null
+        # The linked app's own dependency tree and overrides were checked from its root.
+        $depth = if ($LinkedApp) { '--depth=0' } else { '--all' }
+        & $NodePath $NpmCli ls $depth --json 2>$null | Out-Null
         return $LASTEXITCODE -eq 0
     } catch { return $false }
+}
+
+function Initialize-McpDependencies([string]$AppRoot, [string]$NodePath, [string]$NpmCli) {
+    $mcpRoot = Join-Path $AppRoot 'mcp'
+    Push-Location -LiteralPath $mcpRoot
+    try {
+        $probe = "await import('@modelcontextprotocol/server/stdio'); await import('@modelcontextprotocol/client'); await import('@modelcontextprotocol/node'); await import('zod/v4');"
+        $fingerprint = Get-DependencyFingerprint $mcpRoot $NodePath
+        if (-not (Test-Dependencies $mcpRoot $NodePath $NpmCli $fingerprint $probe -LinkedApp)) {
+            Write-Host 'Preparing the bundled MCP dependencies.'
+            & $NodePath $NpmCli ci --no-audit --no-fund
+            if ($LASTEXITCODE -ne 0 -or -not (Test-Dependencies $mcpRoot $NodePath $NpmCli $fingerprint $probe -LinkedApp)) {
+                throw 'The bundled MCP dependencies could not be installed or verified.'
+            }
+        }
+        Set-Content -LiteralPath (Join-Path $mcpRoot 'node_modules/.monogatari-install') -Value $fingerprint -Encoding ASCII
+    } finally { Pop-Location }
+}
+
+function Initialize-McpBuild([string]$AppRoot, [string]$NodePath, [string]$NpmCli) {
+    $verify = "import {verifyMcpBuild} from './mcp/build.mjs'; import {app} from './mcp/app.mjs'; await verifyMcpBuild(process.cwd(), app).catch(() => { process.exitCode = 1; });"
+    if (Test-Path -LiteralPath (Join-Path $AppRoot 'dist/furu-mcp-build.json') -PathType Leaf) {
+        & $NodePath --input-type=module -e $verify
+        if ($LASTEXITCODE -eq 0) { return }
+    }
+    Write-Host 'Preparing the local build for MCP.'
+    & $NodePath (Join-Path $AppRoot 'node_modules/vite/bin/vite.js') build
+    if ($LASTEXITCODE -ne 0) { throw 'The local MCP build failed.' }
+    & $NodePath $NpmCli run postbuild --if-present
+    if ($LASTEXITCODE -ne 0) { throw 'The local build checks failed.' }
+    & $NodePath --input-type=module -e $verify
+    if ($LASTEXITCODE -ne 0) { throw 'The local MCP build could not be verified.' }
 }
 
 function Start-Monogatari([string]$AppRoot, [bool]$OpenBrowser) {
     $AppRoot = (Resolve-Path -LiteralPath $AppRoot).Path
     Set-Location -LiteralPath $AppRoot
-    foreach ($file in @('package.json', 'package-lock.json', 'vite.config.js', 'src/main.js')) {
+    foreach ($file in @('package.json', 'package-lock.json', 'vite.config.js', 'src/main.js', 'mcp/package-lock.json', 'mcp/server.mjs')) {
         if (-not (Test-Path -LiteralPath (Join-Path $AppRoot $file))) { throw 'Extract the entire ZIP before running the batch. Required app files are missing.' }
     }
     $runtimeRoot = Join-Path $AppRoot '.runtime'
@@ -125,8 +161,10 @@ function Start-Monogatari([string]$AppRoot, [bool]$OpenBrowser) {
                 if (-not (Test-Dependencies $AppRoot $nodePath $npmCli $fingerprint)) { throw 'Installed dependencies could not start. Run the batch again to repair them.' }
             }
             Set-Content -LiteralPath (Join-Path $AppRoot 'node_modules/.monogatari-install') -Value $fingerprint -Encoding ASCII
+            Initialize-McpDependencies $AppRoot $nodePath $npmCli
             & $nodePath $npmCli run check:runtime
             if ($LASTEXITCODE -ne 0) { throw 'Bundled model settings are missing or invalid. Download and extract the complete source ZIP again.' }
+            Initialize-McpBuild $AppRoot $nodePath $npmCli
         } finally { $setupLock.Dispose() }
 
         Write-Host '[3/3] Opening http://127.0.0.1:5180/viral-radar/'
