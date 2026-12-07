@@ -4,14 +4,14 @@
 export const NANO_BANANA_FALLBACK_SNAPSHOT = {
   "sourceApp": "nano-banana-pro",
   "syncScope": "all-providers",
-  "sourceVersion": "8.2.5",
-  "syncedAt": "2026-11-28T06:36:26.504Z",
-  "sourceFingerprint": "29cbce6fc42666c78ea3c6f08680d1202ff9f9f14208203aa09b2a16c275f1de",
+  "sourceVersion": "8.5.1",
+  "syncedAt": "2026-12-07T07:02:50.366Z",
+  "sourceFingerprint": "1e2a6cbe162e6ca13f00c5df7dc6a2bcc9c47e761cd0f0d330364d2dbab1d61e",
   "sourceFiles": [
     {
       "path": "nano-banana-pro/package.json",
-      "bytes": 1869,
-      "sha256": "286618dfdc25f4cc7bc28c4d5ac7607f3baea2046fa508ce8b56ecc493067625"
+      "bytes": 2225,
+      "sha256": "da691b55d37ad0bfc6d6f748143922722a91aaf96a997635ceeb86521435c9d0"
     },
     {
       "path": "nano-banana-pro/src/lib/fallback-chain-history.js",
@@ -21,12 +21,12 @@ export const NANO_BANANA_FALLBACK_SNAPSHOT = {
     {
       "path": "nano-banana-pro/src/lib/gemini-model-routes.js",
       "bytes": 827,
-      "sha256": "fcaf126e9e37bcc75787d59d37fc960e99b79e04f9f160bf2565d729200c0045"
+      "sha256": "22e5271f1ae63f465e9476d9fb652c2af677f2a4783c8d054d22e5f966d31610"
     },
     {
       "path": "nano-banana-pro/src/config/openai-scenario-models.json",
       "bytes": 4272,
-      "sha256": "35a8abe4bd653634bed1d014c4d4be4870602e1532a85a2e4b038b34e5a6e32a"
+      "sha256": "88014776315a9d4891a5ad953772b01177ded09493b98a02eea885127ba55db1"
     }
   ],
   "chains": {
@@ -59,7 +59,7 @@ export const NANO_BANANA_FALLBACK_SNAPSHOT = {
     "openaiText": {
       "provider": "openai",
       "sourceFile": "nano-banana-pro/src/config/openai-scenario-models.json",
-      "priceSnapshotDate": "2026-11-28",
+      "priceSnapshotDate": "2026-12-07",
       "priceSnapshotSource": "https://developers.openai.com/api/docs/pricing",
       "models": [
         {
@@ -120,8 +120,8 @@ export const NANO_BANANA_FALLBACK_SNAPSHOT = {
           "id": "gpt-5.6-sol",
           "label": "GPT-5.6 Sol",
           "group": "GPT-5.6",
-          "inputPriceUsdPerM": 4,
-          "outputPriceUsdPerM": 20,
+          "inputPriceUsdPerM": 5,
+          "outputPriceUsdPerM": 30,
           "role": "Backup",
           "order": 7
         },
