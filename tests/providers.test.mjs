@@ -1321,6 +1321,41 @@ test('provider analysis request asks for every visible non-plan generated sectio
   assert.match(requestText, /Do not return pending markers/);
 });
 
+test('runProviderAnalysis accepts a valid acronym in a Japanese evidence headline', async () => {
+  const analyzeHeadline = (claim) => runProviderAnalysis({
+    provider: 'gemini',
+    apiKey: GEMINI_TEST_KEY,
+    report: {
+      category: { label: 'ストーリー漫画' },
+      evidenceCards: [{ claim }],
+    },
+    fetchImpl: async () => ({
+      ok: true,
+      async json() {
+        const text = JSON.stringify({
+          summary: '見出しの噂と根拠の違いを描く題材です。',
+          evidenceCards: [{
+            index: 0,
+            claim,
+            whyItMatters: '噂を聞いた人の解釈がどう変わるかを示す。',
+            meaningForCreator: '主人公が情報の出所を確認する動機になる。',
+            creativeUse: '二人が同じ広告を違う意味に受け取る場面にする。',
+          }],
+        });
+        return { candidates: [{ content: { parts: [{ text }] } }] };
+      },
+    }),
+  });
+
+  const headline = 'クリスマスCMが少ないのはなぜかという話題';
+  const result = await analyzeHeadline(headline);
+  assert.equal(result.evidenceCards[0].claim, headline);
+  await assert.rejects(
+    analyzeHeadline('クリスマスCgmが少ないのはなぜかという話題'),
+    /全取得根拠のAI読み取りとAI企画判断/,
+  );
+});
+
 test('runProviderAnalysis cleans adjacent duplicate Japanese phrases in generated fields', async () => {
   const result = await runProviderAnalysis({
     provider: 'openai',

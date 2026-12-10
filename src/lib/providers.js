@@ -939,7 +939,9 @@ function hasPrivateLifeProfiling(text) {
 }
 
 function hasBrokenJapaneseArtifact(text) {
-  return /安督|走続ける|感情感情|[ァ-ヶー]+[A-Za-z]+[ぁ-んァ-ヶー]*/.test(text);
+  if (/安督|走続ける|感情感情/.test(text)) return true;
+  const attachedLatinWords = String(text).matchAll(/[ァ-ヶー]+([A-Za-z]+)/g);
+  return Array.from(attachedLatinWords).some(([, word]) => !/^[A-Z]{2,}$/.test(word));
 }
 
 function hasUnsupportedScopeClaim(text) {
