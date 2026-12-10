@@ -4,29 +4,29 @@
 export const NANO_BANANA_FALLBACK_SNAPSHOT = {
   "sourceApp": "nano-banana-pro",
   "syncScope": "all-providers",
-  "sourceVersion": "8.5.1",
-  "syncedAt": "2026-12-07T07:02:50.366Z",
-  "sourceFingerprint": "1e2a6cbe162e6ca13f00c5df7dc6a2bcc9c47e761cd0f0d330364d2dbab1d61e",
+  "sourceVersion": "8.5.8",
+  "syncedAt": "2026-12-10T14:46:42.682Z",
+  "sourceFingerprint": "1b1fc2a01d64ce55626dbb829d56c5c792df32731f81b5a6ea8e95f6857516f7",
   "sourceFiles": [
     {
       "path": "nano-banana-pro/package.json",
       "bytes": 2225,
-      "sha256": "da691b55d37ad0bfc6d6f748143922722a91aaf96a997635ceeb86521435c9d0"
+      "sha256": "0f33746b2bec07f93646821daa11fae6d94f9066601c903bb003ecab23e616cf"
     },
     {
       "path": "nano-banana-pro/src/lib/fallback-chain-history.js",
-      "bytes": 18140,
-      "sha256": "dcdf1cdaa8e73900ae1e531a60a790e20e1145320ca56698a2f76599bb53d596"
+      "bytes": 18214,
+      "sha256": "44cdd5a4b60cb81040290040c3f18628a7fb894afad796c7a41353e3992a50fd"
     },
     {
       "path": "nano-banana-pro/src/lib/gemini-model-routes.js",
       "bytes": 827,
-      "sha256": "22e5271f1ae63f465e9476d9fb652c2af677f2a4783c8d054d22e5f966d31610"
+      "sha256": "2f24cd31248c6074461df2df3cf1860a008ab122aaa181d140acf155c7138f94"
     },
     {
       "path": "nano-banana-pro/src/config/openai-scenario-models.json",
       "bytes": 4272,
-      "sha256": "88014776315a9d4891a5ad953772b01177ded09493b98a02eea885127ba55db1"
+      "sha256": "4f8d1e7d846363e5cac22ec49a5499cd851a00964a611c8aae33d13a888363d5"
     }
   ],
   "chains": {
@@ -59,7 +59,7 @@ export const NANO_BANANA_FALLBACK_SNAPSHOT = {
     "openaiText": {
       "provider": "openai",
       "sourceFile": "nano-banana-pro/src/config/openai-scenario-models.json",
-      "priceSnapshotDate": "2026-12-07",
+      "priceSnapshotDate": "2026-12-10",
       "priceSnapshotSource": "https://developers.openai.com/api/docs/pricing",
       "models": [
         {
