@@ -25,12 +25,12 @@ test('OpenAI model catalog defaults to Luna and keeps the synced display metadat
   assert.match(sol62.description, /料金のバランス/);
   assert.match(sol62.comparisonNote, /GPT-6\.1 Solと同じ/);
   assert.equal(OPENAI_MODEL_PRICE_SNAPSHOT_DATE, NANO_BANANA_FALLBACK_SNAPSHOT.chains.openaiText.priceSnapshotDate);
-  assert.equal(getOpenAIModelOption('gpt-6.1-sol').priceSnapshotDate, '2026-09-30');
+  assert.equal(getOpenAIModelOption('gpt-6.1-sol').priceSnapshotDate, '2026-12-12');
   const terra = getOpenAIModelOption('gpt-6.1-terra');
   assert.equal(terra.id, 'gpt-6.1-terra');
   assert.equal(terra.inputPriceUsdPerM, 1);
   assert.equal(terra.outputPriceUsdPerM, 5);
-  assert.equal(terra.priceSnapshotDate, '2026-10-27');
+  assert.equal(terra.priceSnapshotDate, '2026-12-12');
   assert.deepEqual(OPENAI_MODEL_OPTIONS.slice(-4).map((model) => model.id), [
     'gpt-4.1', 'gpt-4.1-mini', 'gpt-4.1-nano', 'gpt-4o',
   ]);

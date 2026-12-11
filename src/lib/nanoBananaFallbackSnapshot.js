@@ -4,14 +4,14 @@
 export const NANO_BANANA_FALLBACK_SNAPSHOT = {
   "sourceApp": "nano-banana-pro",
   "syncScope": "all-providers",
-  "sourceVersion": "8.5.8",
-  "syncedAt": "2026-12-10T14:46:42.682Z",
-  "sourceFingerprint": "1b1fc2a01d64ce55626dbb829d56c5c792df32731f81b5a6ea8e95f6857516f7",
+  "sourceVersion": "8.7.2",
+  "syncedAt": "2026-12-11T22:25:03.896Z",
+  "sourceFingerprint": "793c58d01ed618a5fa3a67d0b2b11aaabda7f0fa33f2150d6fb3c94f9e15c6b4",
   "sourceFiles": [
     {
       "path": "nano-banana-pro/package.json",
       "bytes": 2225,
-      "sha256": "0f33746b2bec07f93646821daa11fae6d94f9066601c903bb003ecab23e616cf"
+      "sha256": "bd6dde5ab5dd3b8a98869f7c8d2d8758e3a4f689d8b6a74cbc0f1d4576fc6dfa"
     },
     {
       "path": "nano-banana-pro/src/lib/fallback-chain-history.js",
@@ -21,12 +21,12 @@ export const NANO_BANANA_FALLBACK_SNAPSHOT = {
     {
       "path": "nano-banana-pro/src/lib/gemini-model-routes.js",
       "bytes": 827,
-      "sha256": "2f24cd31248c6074461df2df3cf1860a008ab122aaa181d140acf155c7138f94"
+      "sha256": "080fa1c5e89bbfe4555c0c20e173ff2e0d20584d9a9eee5132fe02e5386bf6e4"
     },
     {
       "path": "nano-banana-pro/src/config/openai-scenario-models.json",
-      "bytes": 4272,
-      "sha256": "4f8d1e7d846363e5cac22ec49a5499cd851a00964a611c8aae33d13a888363d5"
+      "bytes": 4738,
+      "sha256": "6942f7860a6ecd5400dcd9d74ceff73d288518bc0d7e505cea7532ef11757706"
     }
   ],
   "chains": {
@@ -59,7 +59,7 @@ export const NANO_BANANA_FALLBACK_SNAPSHOT = {
     "openaiText": {
       "provider": "openai",
       "sourceFile": "nano-banana-pro/src/config/openai-scenario-models.json",
-      "priceSnapshotDate": "2026-12-10",
+      "priceSnapshotDate": "2026-12-12",
       "priceSnapshotSource": "https://developers.openai.com/api/docs/pricing",
       "models": [
         {
@@ -72,13 +72,22 @@ export const NANO_BANANA_FALLBACK_SNAPSHOT = {
           "order": 1
         },
         {
+          "id": "gpt-6.3-astra",
+          "label": "GPT-6.3 Astra",
+          "group": "GPT-6.3",
+          "inputPriceUsdPerM": 8,
+          "outputPriceUsdPerM": 40,
+          "role": "Backup",
+          "order": 2
+        },
+        {
           "id": "gpt-6.2-astra",
           "label": "GPT-6.2 Astra",
           "group": "GPT-6.2",
           "inputPriceUsdPerM": 8,
           "outputPriceUsdPerM": 40,
           "role": "Backup",
-          "order": 2
+          "order": 3
         },
         {
           "id": "gpt-6.2-sol",
@@ -87,7 +96,7 @@ export const NANO_BANANA_FALLBACK_SNAPSHOT = {
           "inputPriceUsdPerM": 2,
           "outputPriceUsdPerM": 10,
           "role": "Backup",
-          "order": 3
+          "order": 4
         },
         {
           "id": "gpt-6.1-sol",
@@ -96,7 +105,7 @@ export const NANO_BANANA_FALLBACK_SNAPSHOT = {
           "inputPriceUsdPerM": 2,
           "outputPriceUsdPerM": 10,
           "role": "Backup",
-          "order": 4
+          "order": 5
         },
         {
           "id": "gpt-6.1-terra",
@@ -105,7 +114,7 @@ export const NANO_BANANA_FALLBACK_SNAPSHOT = {
           "inputPriceUsdPerM": 1,
           "outputPriceUsdPerM": 5,
           "role": "Backup",
-          "order": 5
+          "order": 6
         },
         {
           "id": "gpt-6-sol",
@@ -114,7 +123,7 @@ export const NANO_BANANA_FALLBACK_SNAPSHOT = {
           "inputPriceUsdPerM": 2,
           "outputPriceUsdPerM": 10,
           "role": "Backup",
-          "order": 6
+          "order": 7
         },
         {
           "id": "gpt-5.6-sol",
@@ -123,7 +132,7 @@ export const NANO_BANANA_FALLBACK_SNAPSHOT = {
           "inputPriceUsdPerM": 5,
           "outputPriceUsdPerM": 30,
           "role": "Backup",
-          "order": 7
+          "order": 8
         },
         {
           "id": "gpt-5.6-terra",
@@ -132,7 +141,7 @@ export const NANO_BANANA_FALLBACK_SNAPSHOT = {
           "inputPriceUsdPerM": 2,
           "outputPriceUsdPerM": 12,
           "role": "Backup",
-          "order": 8
+          "order": 9
         },
         {
           "id": "gpt-6-luna",
@@ -141,7 +150,7 @@ export const NANO_BANANA_FALLBACK_SNAPSHOT = {
           "inputPriceUsdPerM": 0.1,
           "outputPriceUsdPerM": 0.5,
           "role": "Backup",
-          "order": 9
+          "order": 10
         },
         {
           "id": "gpt-5.6-luna",
@@ -150,7 +159,7 @@ export const NANO_BANANA_FALLBACK_SNAPSHOT = {
           "inputPriceUsdPerM": 0.2,
           "outputPriceUsdPerM": 1.2,
           "role": "Fallback",
-          "order": 10
+          "order": 11
         }
       ]
     }

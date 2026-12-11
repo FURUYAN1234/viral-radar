@@ -61,6 +61,7 @@ test('nano banana pro fallback snapshot is synced from source model arrays', asy
     NANO_BANANA_FALLBACK_SNAPSHOT.chains.openaiText.models.map((model) => model.id),
     [
       'gpt-6-astra',
+      'gpt-6.3-astra',
       'gpt-6.2-astra',
       'gpt-6.2-sol',
       'gpt-6.1-sol',

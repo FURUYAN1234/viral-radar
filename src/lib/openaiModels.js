@@ -6,7 +6,13 @@ export function resolveDefaultOpenAIModelId() {
 
 export const DEFAULT_OPENAI_MODEL_ID = resolveDefaultOpenAIModelId();
 
+const latestAstraId = 'gpt-6.3-astra';
+
 const VIRAL_RADAR_MODEL_COPY = Object.freeze({
+  [latestAstraId]: Object.freeze({
+    description: '複雑な題材や複数媒体の構成を重視',
+    comparisonNote: 'Standard短コンテキストの単価です。入力が272,000トークンを超えると長コンテキスト料金が適用されます。',
+  }),
   'gpt-6.2-astra': Object.freeze({
     description: '複雑な指示や多段の判断を重視',
     comparisonNote: '旧GPT-6 Astraより通常の入力・出力単価が20%低いモデルです。',
@@ -16,12 +22,10 @@ const VIRAL_RADAR_MODEL_COPY = Object.freeze({
     comparisonNote: '通常の入力・出力単価はGPT-6.1 Solと同じです。',
   }),
   'gpt-6.1-sol': Object.freeze({
-    priceSnapshotDate: '2026-09-30',
     description: '企画の構成と料金のバランスを重視',
     comparisonNote: '根拠整理と漫画・動画・小説の企画設計に使えます。',
   }),
   'gpt-6.1-terra': Object.freeze({
-    priceSnapshotDate: '2026-10-27',
     description: '画像の理解と企画文を素早く低コストで処理',
     comparisonNote: 'GPT-6.1 Solの半額の通常単価。根拠整理や媒体別の企画結果は題材ごとに確認してください。',
   }),
@@ -82,7 +86,8 @@ const nanoModels = NANO_BANANA_FALLBACK_SNAPSHOT.chains.openaiText.models;
 const preferredAstraId = 'gpt-6.2-astra';
 const modelChain = [
   ...nanoModels.filter((model) => model.id === preferredAstraId),
-  ...nanoModels.filter((model) => model.id !== preferredAstraId),
+  ...nanoModels.filter((model) => model.id === latestAstraId),
+  ...nanoModels.filter((model) => model.id !== preferredAstraId && model.id !== latestAstraId),
   ...VIRAL_RADAR_COMPATIBILITY_MODELS.filter((model) => !nanoModels.some((source) => source.id === model.id)),
 ];
 
@@ -95,7 +100,7 @@ export const OPENAI_MODEL_OPTIONS = Object.freeze(
     return Object.freeze({
       ...model,
       priceSnapshotDate: NANO_BANANA_FALLBACK_SNAPSHOT.chains.openaiText.priceSnapshotDate,
-      role: index === 0 ? 'Primary' : index === modelChain.length - 1 ? 'Fallback' : 'Backup',
+      role: model.id === latestAstraId ? 'Manual' : index === 0 ? 'Primary' : index === modelChain.length - 1 ? 'Fallback' : 'Backup',
       order: index + 1,
       ...productCopy,
     });
@@ -118,11 +123,13 @@ export function getOpenAIModelOption(modelId) {
 
 export function getOpenAIModelRoute(modelId = DEFAULT_OPENAI_MODEL_ID) {
   const normalized = normalizeOpenAIModelId(modelId);
-  const selectedIndex = OPENAI_MODEL_OPTIONS.findIndex((model) => model.id === normalized);
-  return OPENAI_MODEL_OPTIONS.slice(selectedIndex).map((model) => model.id);
+  const existingRoute = OPENAI_MODEL_OPTIONS.filter(({ id }) => id !== latestAstraId);
+  if (normalized === latestAstraId) return [latestAstraId, ...existingRoute.map(({ id }) => id)];
+  const selectedIndex = existingRoute.findIndex(({ id }) => id === normalized);
+  return existingRoute.slice(selectedIndex).map(({ id }) => id);
 }
 
 export function formatOpenAIModelPrice(model) {
   const option = model || getOpenAIModelOption(DEFAULT_OPENAI_MODEL_ID);
-  return `入力 $${option.inputPriceUsdPerM} / 出力 $${option.outputPriceUsdPerM} USD / 100万トークン`;
+  return `入力 $${option.inputPriceUsdPerM} / 出力 $${option.outputPriceUsdPerM} USD / 100万トークン${option.id === latestAstraId ? '。入力272,000トークン超では、要求全体に入力 $16 / キャッシュ読取 $0.80 / 出力 $60（USD/100万トークン）が適用されます。' : ''}`;
 }
