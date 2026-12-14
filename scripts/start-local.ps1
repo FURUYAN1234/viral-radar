@@ -159,6 +159,9 @@ function Start-Monogatari([string]$AppRoot, [bool]$OpenBrowser) {
         try {
             $nodePath = Get-LocalNode $runtimeRoot
             if ($NodePathOnly) { return $nodePath }
+            . (Join-Path $PSScriptRoot 'reopen-local.ps1')
+            $localUrl = 'http://127.0.0.1:5180/viral-radar/'
+            if (Open-RunningLocalApp $AppRoot $nodePath 'viral-radar' $localUrl $OpenBrowser) { return }
             $npmCli = Join-Path (Split-Path $nodePath) 'node_modules/npm/bin/npm-cli.js'
             $env:Path = (Split-Path $nodePath) + ';' + $env:Path
             $fingerprint = Get-DependencyFingerprint $AppRoot $nodePath
@@ -175,12 +178,16 @@ function Start-Monogatari([string]$AppRoot, [bool]$OpenBrowser) {
             Initialize-McpBuild $AppRoot $nodePath $npmCli
         } finally { $setupLock.Dispose() }
 
+        if (Open-RunningLocalApp $AppRoot $nodePath 'viral-radar' $localUrl $OpenBrowser) { return }
         Write-Host '[3/3] Opening http://127.0.0.1:5180/viral-radar/'
         Write-Host '[INFO] Enter your own API keys in the app. Keep this window open while using the app.'
         $viteArguments = @((Join-Path $AppRoot 'node_modules/vite/bin/vite.js'), '--host', '127.0.0.1', '--port', '5180', '--strictPort')
         if ($OpenBrowser) { $viteArguments += '--open' }
         & $nodePath @viteArguments
-        if ($LASTEXITCODE -ne 0) { throw 'The app could not start. If port 5180 is already in use, close its previous launcher window and try again.' }
+        if ($LASTEXITCODE -ne 0) {
+            if (Open-RunningLocalApp $AppRoot $nodePath 'viral-radar' $localUrl $OpenBrowser) { return }
+            throw 'The app could not start. Verify whether another application is using port 5180.'
+        }
     } finally { $env:Path = $originalPath }
 }
 
