@@ -5,8 +5,8 @@ export const NANO_BANANA_FALLBACK_SNAPSHOT = {
   "sourceApp": "nano-banana-pro",
   "syncScope": "all-providers",
   "sourceVersion": "9.0.3",
-  "syncedAt": "2026-12-27T10:05:47.104Z",
-  "sourceFingerprint": "e5a82496c7757b2de3c75a22820bf40b0bce735b09d107726ce615ddf5a40b22",
+  "syncedAt": "2026-12-27T10:46:10.122Z",
+  "sourceFingerprint": "de4c3938e095c6edaadfbc2d4ac033181ae6f3c75bd6e9129a63ad2930c48b3e",
   "sourceFiles": [
     {
       "path": "nano-banana-pro/package.json",
@@ -15,13 +15,13 @@ export const NANO_BANANA_FALLBACK_SNAPSHOT = {
     },
     {
       "path": "nano-banana-pro/src/lib/fallback-chain-history.js",
-      "bytes": 18267,
-      "sha256": "95a86a89d90bda04deb0cb61df9a3ae7407052504e32fd7ddb1a0a307f164afb"
+      "bytes": 18368,
+      "sha256": "b5a8ab1f2f847f7a108b999266218b27bf2669cf81adbfd6160dac661d644f47"
     },
     {
       "path": "nano-banana-pro/src/lib/gemini-model-routes.js",
-      "bytes": 800,
-      "sha256": "e7f4e6804794e49dfd3008d63548ab281ccc0d33e6c08e5e2cf51b62524cf082"
+      "bytes": 980,
+      "sha256": "cd63b1e783bcbf305fed4c915d86d97766df548720508e827e650606858ff7dd"
     },
     {
       "path": "nano-banana-pro/src/config/openai-scenario-models.json",
