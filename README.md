@@ -14,7 +14,7 @@ Read the Japanese A4 guides from the app header; each opens in a separate tab an
 
 [Illustrated guide / 個別解説](https://note.com/happy_duck780/n/ncc593101d77f)
 
-[Release notes / 更新内容](docs/releases/v1.5.8.md)
+[Release notes / 更新内容](docs/releases/v1.5.9.md)
 
 ### Stop AI communication / AI通信の強制切断
 
@@ -22,7 +22,7 @@ The red **Stop AI communication** button stays at the upper right and is enabled
 
 
 
-**v1.5.8**: One source for GitHub Pages and local use. X is enabled only when running locally; public Web research and AI story planning work on both. / **GitHub Pagesとローカルで同じソースを使います。X連携はローカル起動時だけ利用できます。** 公開Webの背景情報と任意のXの反応を生成AIが照合し、漫画・動画・小説の企画へ反映します。[User guide / 利用ガイド](docs/x-api.md) · [Release notes / 変更内容](docs/releases/v1.5.8.md)
+**v1.5.9**: One source for GitHub Pages and local use. X is enabled only when running locally; public Web research and AI story planning work on both. / **GitHub Pagesとローカルで同じソースを使います。X連携はローカル起動時だけ利用できます。** 公開Webの背景情報と任意のXの反応を生成AIが照合し、漫画・動画・小説の企画へ反映します。[User guide / 利用ガイド](docs/x-api.md) · [Release notes / 変更内容](docs/releases/v1.5.9.md)
 
 | Feature / 機能 | GitHub Pages / 公開Web版 | Download and run locally / ダウンロードしてローカル起動 |
 | --- | --- | --- |
@@ -34,7 +34,7 @@ The red **Stop AI communication** button stays at the upper right and is enabled
 
 GitHub Pages cannot run the server-side connection needed for X. No shared author-operated relay, author API credentials, browser extension or Cloudflare account is required. Each user supplies their own X and OpenAI/Gemini API keys and pays their own API usage. / GitHub PagesではX接続に必要なサーバー処理を実行できません。作者の共有中継やAPI認証は使わず、拡張機能やCloudflareアカウントも不要です。APIキーとAPI利用料は利用者各自のものです。X向け投稿文・X単独分析は提供しません。
 
-**Gemini model route / Geminiモデル候補**: `gemini-3.8-flash` → `gemini-3.6-flash` → `gemini-3.5-flash-lite` → `gemini-3.1-flash-lite`. Explicit stable IDs avoid the December 1, 2026 redirects; image-generation models keep their dedicated routes. / 2026年12月1日の旧モデル自動転送に依存しないよう、現行GAモデルを明示します。画像生成は専用のモデル経路を使います。
+**Gemini model route / Geminiモデル候補**: `gemini-helium` → `gemini-3.6-flash` → `gemini-3.5-flash-lite` → `gemini-3.1-flash-lite`. Explicit stable IDs avoid the December 1, 2026 redirects; image-generation models keep their dedicated routes. / 2026年12月1日の旧モデル自動転送に依存しないよう、現行GAモデルを明示します。画像生成は専用のモデル経路を使います。
 
 > **MIT License; your outputs remain yours.** You may use, modify, redistribute and sell the app, including in paid products and services, without individual permission from FURU. Retain the copyright and MIT license notices in copies or substantial portions of the software. External API fees and third-party terms are separate. / **アプリはMITライセンス。成果物の権利は従来どおり利用者に帰属します。** アプリの利用・改変・再配布・販売、有料商品やサービスへの組み込みに、FURUへの個別許可は不要です。ソフトウェアの複製または重要な部分には著作権表示とMITの許諾表示を残してください。外部API料金と第三者の条件は別です。
 
@@ -49,7 +49,7 @@ Demo URL / デモサイト: [https://furuyan1234.github.io/viral-radar/](https:/
 [Local launch instructions / ローカル起動手順](#local-setup) · X and AI API usage are billed separately by each provider. / X APIと生成AIの利用料金は各事業者へ別途かかります。
 
 
-![Version](https://img.shields.io/badge/version-1.5.8-0f766e)
+![Version](https://img.shields.io/badge/version-1.5.9-0f766e)
 ![Framework](https://img.shields.io/badge/framework-Vite-646cff)
 ![Runtime](https://img.shields.io/badge/runtime-browser%20%2B%20local%20Vite-111827)
 ![API](https://img.shields.io/badge/API-OpenAI%20%2F%20Gemini-2563eb)
@@ -698,6 +698,12 @@ It does not call the other apps at runtime. Each app works independently. / た�
 - AI Tracer Nazori-kun / AIトレーサー なぞり君 · [Web app / 公開アプリ](https://furuyan1234.github.io/ai-tracer-nazori-kun/) · [GitHub](https://github.com/FURUYAN1234/ai-tracer-nazori-kun) · [Guide / 解説](https://note.com/happy_duck780/n/n75301de9493a)
 
 ## Changelog / 更新履歴
+
+### v1.5.9 (2026-12-27)
+
+Gemini now starts with **Gemini Helium** (`gemini-helium`) for topic analysis and proposal writing. / Gemini利用時は話題分析と企画の提案に **Gemini Helium**（`gemini-helium`）を最初に使います。
+
+[Standard pricing / 標準料金](https://aistudio.google.com/docs/pricing#gemini-helium) (2026-12-27) — USD per million tokens / 100万トークンあたりの米ドル単価。Input / 入力 $1.50 · Cached input / キャッシュ入力 $0.075 · Output including thinking / 思考を含む出力 $7.50.
 
 ### v1.5.8 (2026-12-14)
 

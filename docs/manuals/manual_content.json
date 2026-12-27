@@ -1,7 +1,7 @@
 {
   "app": "物語バズメーカー",
-  "version": "1.5.8",
-  "date": "2026年12月14日",
+  "version": "1.5.9",
+  "date": "2026年12月27日",
   "stem": "viral-radar",
   "manual": [
     {
@@ -214,7 +214,7 @@
         ],
         [
           "text",
-          "Gemini文章処理の候補はgemini-3.8-flash、gemini-3.6-flash、gemini-3.5-flash-lite、gemini-3.1-flash-liteです。画像生成用モデルを文章処理用の候補と混同しないでください。"
+          "Gemini文章処理の候補はgemini-helium、gemini-3.6-flash、gemini-3.5-flash-lite、gemini-3.1-flash-liteです。画像生成用モデルを文章処理用の候補と混同しないでください。"
         ],
         [
           "text",

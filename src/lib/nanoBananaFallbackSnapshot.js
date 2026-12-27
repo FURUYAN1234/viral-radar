@@ -4,29 +4,29 @@
 export const NANO_BANANA_FALLBACK_SNAPSHOT = {
   "sourceApp": "nano-banana-pro",
   "syncScope": "all-providers",
-  "sourceVersion": "8.7.4",
-  "syncedAt": "2026-12-14T12:46:12.714Z",
-  "sourceFingerprint": "5b29f173d0b0d3eeab3c58fe96fa9d105885b1a43fe08bb1a4777f4a6565b0e9",
+  "sourceVersion": "9.0.3",
+  "syncedAt": "2026-12-27T10:05:47.104Z",
+  "sourceFingerprint": "e5a82496c7757b2de3c75a22820bf40b0bce735b09d107726ce615ddf5a40b22",
   "sourceFiles": [
     {
       "path": "nano-banana-pro/package.json",
-      "bytes": 2225,
-      "sha256": "532952431b251c5f8b5ce6eada3d5ef38e357584898fe1f489fb448072fe34ad"
+      "bytes": 2250,
+      "sha256": "d2be87bd573e141bf7fd9494593790fb0c70f5c71015e4061395de712edee56a"
     },
     {
       "path": "nano-banana-pro/src/lib/fallback-chain-history.js",
-      "bytes": 18214,
-      "sha256": "44cdd5a4b60cb81040290040c3f18628a7fb894afad796c7a41353e3992a50fd"
+      "bytes": 18267,
+      "sha256": "95a86a89d90bda04deb0cb61df9a3ae7407052504e32fd7ddb1a0a307f164afb"
     },
     {
       "path": "nano-banana-pro/src/lib/gemini-model-routes.js",
-      "bytes": 827,
-      "sha256": "6e99e4907b1eabdf192522cd153cadb8f74b53c677ff77673300cdb538b86566"
+      "bytes": 800,
+      "sha256": "e7f4e6804794e49dfd3008d63548ab281ccc0d33e6c08e5e2cf51b62524cf082"
     },
     {
       "path": "nano-banana-pro/src/config/openai-scenario-models.json",
       "bytes": 4738,
-      "sha256": "86e7f5658c3e4070ad1ffc89c0b2ea026441d9a670a848b31dbde1adaec8c8aa"
+      "sha256": "e350dcc82e5c54de0477f119a4e5ce6a491582b734b5a165debac04934de9f84"
     }
   ],
   "chains": {
@@ -35,7 +35,7 @@ export const NANO_BANANA_FALLBACK_SNAPSHOT = {
       "sourceFile": "nano-banana-pro/src/lib/gemini-model-routes.js",
       "models": [
         {
-          "id": "gemini-3.8-flash",
+          "id": "gemini-helium",
           "role": "Primary",
           "order": 1
         },
@@ -59,7 +59,7 @@ export const NANO_BANANA_FALLBACK_SNAPSHOT = {
     "openaiText": {
       "provider": "openai",
       "sourceFile": "nano-banana-pro/src/config/openai-scenario-models.json",
-      "priceSnapshotDate": "2026-12-13",
+      "priceSnapshotDate": "2026-12-27",
       "priceSnapshotSource": "https://developers.openai.com/api/docs/pricing",
       "models": [
         {
