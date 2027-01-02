@@ -293,6 +293,7 @@ export async function runProviderAnalysis({
   provider,
   apiKey,
   report,
+  retryState,
   selectedModelId,
   onModelRoute,
   onAuthenticated,
@@ -307,6 +308,7 @@ export async function runProviderAnalysis({
   return runProviderFallback({
     provider,
     apiKey,
+    retryState,
     selectedModelId,
     onModelRoute,
     onAuthenticated,
@@ -323,6 +325,7 @@ export async function runPlanDesignGeneration({
   provider,
   apiKey,
   report,
+  retryState,
   selectedModelId,
   onModelRoute,
   onAuthenticated,
@@ -337,6 +340,7 @@ export async function runPlanDesignGeneration({
   return runProviderFallback({
     provider,
     apiKey,
+    retryState,
     selectedModelId,
     onModelRoute,
     onAuthenticated,
@@ -432,6 +436,7 @@ function createDraftSampleRequest({ provider, draftPrompt, model = primaryModel(
 async function runProviderFallback({
   provider,
   apiKey,
+  retryState = {},
   selectedModelId,
   onModelRoute,
   onAuthenticated,
@@ -443,7 +448,7 @@ async function runProviderFallback({
   parsePayload,
 }) {
   const attempts = [];
-  let authenticationFailed = false;
+  let terminalCategory;
   const models = getProviderModelChain(provider, selectedModelId);
   let modelIndex = 0;
   let correction = '';
@@ -463,7 +468,7 @@ async function runProviderFallback({
         else request.input += repair;
       }
       const body = JSON.stringify(request);
-      const payload = await callProviderModel({ provider, apiKey, model, body, fetchImpl, proxyBase, signal });
+      const payload = await callProviderModel({ provider, apiKey, model, body, fetchImpl, proxyBase, signal, retryState });
       signal?.throwIfAborted();
       if (payload && typeof payload === 'object' && !payload.error) onAuthenticated?.();
       previousPayload = payload;
@@ -482,8 +487,12 @@ async function runProviderFallback({
       if (error?.rejectedText) rejectedText = sanitizeProviderError(error.rejectedText, Infinity);
       attempts.push({ model, status: 'failed', reason });
       onModelRoute?.({ phase: 'failed', modelId: model, reason });
-      if (error?.category === 'authentication') { authenticationFailed = true; break; }
-      if (error?.name === 'TimeoutError' || error?.name === 'AbortError') break;
+      if (['authentication', 'permission', 'unknown_result'].includes(error?.category)) {
+        terminalCategory = error.category;
+        retryState.blocked = true;
+        break;
+      }
+      if (retryState.blocked || error?.name === 'TimeoutError' || error?.name === 'AbortError') break;
       if (error?.category === 'validation') {
         if (correction) break;
         correction = reason;
@@ -495,19 +504,21 @@ async function runProviderFallback({
   }
 
   const reasons = [...new Set(attempts.map((attempt) => attempt.reason).filter(Boolean))].join(' / ');
-  const connectivityHint = attempts.some((attempt) => isProviderConnectivityReason(attempt.reason))
+  const connectivityHint = !terminalCategory && attempts.some((attempt) => isProviderConnectivityReason(attempt.reason))
     ? ' キー、クォータ、提供元の状態を確認してください。'
     : '';
   const failure = new Error(
     `${failureMessage}${connectivityHint} 試行モデル: ${attempts.map((attempt) => attempt.model).join(' → ')}。${reasons ? ` 理由: ${reasons}` : ''}`,
   );
-  if (authenticationFailed) failure.category = 'authentication';
+  if (terminalCategory) failure.category = terminalCategory;
   if (rejectedText) failure.rejectedText = rejectedText;
   throw failure;
 }
 
-function isProviderAuthenticationReason(reason = '') {
-  return /HTTP\s*401|Incorrect API key|invalid_api_key|API key provided|認証できません|認証失敗/i.test(String(reason));
+function unknownProviderResult(status, cause) {
+  const prefix = status ? `HTTP ${status} ` : '';
+  const timeout = cause?.name === 'TimeoutError' ? `（${sanitizeProviderError(cause, 64)}）` : '';
+  return Object.assign(new Error(`${prefix}処理結果を確認できません${timeout}。自動再送を停止しました。再実行の前に処理状況と利用履歴を確認してください。`), { category: 'unknown_result' });
 }
 
 function isProviderConnectivityReason(reason = '') {
@@ -516,10 +527,18 @@ function isProviderConnectivityReason(reason = '') {
   );
 }
 
-async function callProviderModel({ provider, apiKey, model, body, fetchImpl, proxyBase = '', signal: externalSignal }) {
+async function callProviderModel({ provider, apiKey, model, body, fetchImpl, proxyBase = '', signal: externalSignal, retryState }) {
   externalSignal?.throwIfAborted();
   const signal = externalSignal ? AbortSignal.any([externalSignal, AbortSignal.timeout(240_000)]) : AbortSignal.timeout(240_000);
-  const request = (...args) => abortable(fetchImpl(...args), signal);
+  // After dispatch a transport failure cannot tell us whether generation ran.
+  const receive = async (read) => {
+    try { return await abortable(read(), signal); }
+    catch (cause) {
+      externalSignal?.throwIfAborted();
+      throw unknownProviderResult(undefined, cause);
+    }
+  };
+  const request = (...args) => receive(() => fetchImpl(...args));
   const response = proxyBase
     ? await request(proxyBase, {
         method: 'POST',
@@ -546,27 +565,37 @@ async function callProviderModel({ provider, apiKey, model, body, fetchImpl, pro
         });
 
   if (!response.ok) {
+    // Do not let the other request retry while a slow denial body is read.
+    if (response.status === 401 || response.status === 403) retryState.blocked = true;
+    if ([408, 409, 502, 504].includes(response.status)) throw unknownProviderResult(response.status);
     let message = '';
     let invalidKey = false;
+    let permissionDenied = false;
     try {
       const payload = await abortable(response.json(), signal);
       signal.throwIfAborted();
       const providerError = payload.error;
       message = providerError?.message ?? payload.message ?? '';
       const details = Array.isArray(providerError?.details) ? providerError.details : [];
-      invalidKey = [providerError?.code, ...details.map(detail => detail?.reason)].some(code =>
+      const codes = [providerError?.code, providerError?.status, ...details.map(detail => detail?.reason)];
+      invalidKey = codes.some(code =>
         /^(?:api_key_invalid|invalid_api_key|api_key_revoked)$/i.test(String(code)));
+      permissionDenied = codes.some(code => /^(?:permission_denied|insufficient_scope|insufficient_permissions)$/i.test(String(code)));
       invalidKey ||= /API_KEY_INVALID|API key not valid|invalid_api_key/i.test(message);
     } catch {
       message = '';
     }
-    signal.throwIfAborted();
+    externalSignal?.throwIfAborted();
     const error = new Error(`HTTP ${response.status ?? 'error'} ${message}`.trim());
     if (response.status === 401 || ([400, 403].includes(response.status) && invalidKey)) error.category = 'authentication';
+    else if (response.status === 403 || permissionDenied) {
+      error.category = 'permission';
+      error.message = `HTTP ${response.status} 送信が拒否されました。自動再送を停止しました。送信許可とモデルの利用権限を確認してください。`;
+    } else if (signal.aborted) throw unknownProviderResult(response.status, signal.reason);
     throw error;
   }
 
-  return abortable(response.json(), signal);
+  return receive(() => response.json());
 }
 
 function prepareDraftPromptForSample(draftPrompt) {

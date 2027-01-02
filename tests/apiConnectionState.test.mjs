@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import * as models from '../src/lib/openaiModels.js';
+import { runProviderAnalysis, runPlanDesignGeneration } from '../src/lib/providers.js';
 import { createXState, canUseLocalApi } from '../src/lib/xPanel.js';
 const source=readFileSync(new URL('../src/main.js',import.meta.url),'utf8');
 function extract(name){ const start=source.search(new RegExp(`^(?:async )?function ${name}\\(`,'m'));assert.ok(start>=0);const next=source.slice(start+1).search(/\n(?:async )?function /);return source.slice(start,next<0?undefined:start+1+next); }
@@ -92,4 +93,58 @@ test('setting a key displays authentication pending until a successful provider 
   assert.equal(h.state.analysisStartConfirmed, false);
   assert.equal(h.state.apiPanelOpen, true);
   assert.equal(h.state.x.mode, 'both');
+});
+
+test('parallel analysis and planning stop at the two initial POSTs and display the actual failure', async () => {
+  for (const [analysis, planning] of [[403, 403], [409, 409], [403, 503], [409, 503], [200, 409]]) {
+    const h = harness();
+    const requests = [];
+    const key = 'sk-test-only-placeholder';
+    const tracked = (run, status, path) => options => run({
+      ...options,
+      fetchImpl: async (url, init) => {
+        requests.push([path, url, init.method]);
+        if (status === 503) await new Promise(resolve => setImmediate(resolve));
+        if (status === 403 && planning === 503) {
+          return { ok: false, status, async json() {
+            await new Promise(resolve => setTimeout(resolve, 15));
+            return { error: { message: 'Access denied' } };
+          } };
+        }
+        if (status === 200) return Response.json({ output_text: JSON.stringify({
+          summary: '分析完了', strongest_signal: '元の分析結果は引き続き閲覧できます。',
+          next_actions: ['作品のタイトルを検討します。'],
+        }) });
+        return Response.json({ error: 'blocked' }, { status });
+      },
+    });
+    Object.assign(h.context, {
+      PROVIDER_PROXY: '/api/provider-generate',
+      currentProviderStatus: () => ({ mode: 'openai', apiKey: key, provider: { name: 'OpenAI' } }),
+      currentProviderRunSignature: () => 'run', hasLiveObservations: () => true,
+      resetOpenAiModelRoute: () => {}, handleOpenAiModelRoute: () => {},
+      runProviderAnalysis: tracked(runProviderAnalysis, analysis, 'analysis'),
+      runPlanDesignGeneration: tracked(runPlanDesignGeneration, planning, 'planning'),
+    });
+    for (const name of ['runProviderDeepening', 'runOnePlanDesign', 'resultHasProviderAuthError',
+      'combineProviderStatuses', 'mergeProviderResults', 'ensureReadableProviderSummary',
+      'stripProviderPrefix', 'providerName', 'renderProviderSummary', 'applyProviderReportAnalysis']) {
+      vm.runInContext(extract(name), h.context);
+    }
+    h.state.settings.apiKey = key;
+    h.state.report = { category: { label: 'ストーリー漫画' }, creativePlans: [], evidenceCards: [] };
+    const result = await vm.runInContext('runProviderDeepening()', h.context);
+    assert.equal(result.complete, false);
+    assert.equal(h.state.providerBusy, false);
+    assert.equal(h.state.settings.apiKey, key);
+    assert.equal(h.state.providerAuthenticated, analysis === 200);
+    assert.deepEqual(requests, ['analysis', 'planning'].map(path => [path, '/api/provider-generate', 'POST']));
+    const html = vm.runInContext('renderProviderSummary(state.providerSummary)', h.context);
+    assert.match(html, analysis === 403 ? /送信許可/ : /処理結果を確認できません/);
+    assert.doesNotMatch(html, /もう一度|ブラウザからのAPI到達性|入力し直し/);
+    if (analysis === 200) {
+      assert.match(html, /元の分析結果/);
+      assert.match(html, /作品のタイトル/);
+    }
+  }
 });

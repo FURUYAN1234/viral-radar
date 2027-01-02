@@ -28,7 +28,7 @@ const PROVIDER_PROXY = isStaticPagesRuntime() ? '' : '/api/provider-generate';
 const ACTION_MESSAGE_TTL_MS = 3500;
 const API_SAVE_BUSY_MS = 300;
 const API_INPUT_AUTOFILL_CLEAR_MS = 250;
-const APP_VERSION = '1.5.9';
+const APP_VERSION = '1.6.0';
 const app = document.querySelector('#app');
 let mcpCurrent;
 let actionMessageTimer = null;
@@ -1199,9 +1199,12 @@ async function runProviderDeepening() {
   render();
 
   try {
+    // Keep both original requests and their successful results. A denial or
+    // unknown outcome also blocks later retries by the other request.
+    const retryState = { blocked: false };
     const [summaryResult, designResult] = await Promise.allSettled([
-      runOneProvider(providerStatus.mode, providerStatus.apiKey, operation),
-      runOnePlanDesign(providerStatus.mode, providerStatus.apiKey, operation),
+      runOneProvider(providerStatus.mode, providerStatus.apiKey, operation, retryState),
+      runOnePlanDesign(providerStatus.mode, providerStatus.apiKey, operation, retryState),
     ]);
     if (operation.signal.aborted) { if (operation.isCurrent()) state.providerSummary = previousSummary; return; }
     operation.check();
@@ -1211,13 +1214,9 @@ async function runProviderDeepening() {
       handleProviderAuthFailure(providerStatus);
       return;
     }
-    const reportAnalysisStatus =
-      summaryResult.status === 'fulfilled'
-        ? applyProviderReportAnalysis(summaryResult.value.summary)
-        : {
-            applied: 0,
-            risk_note: summaryResult.reason?.message ?? 'AI読み取り生成に失敗しました。',
-          };
+    const reportAnalysisStatus = summaryResult.status === 'fulfilled'
+      ? applyProviderReportAnalysis(summaryResult.value.summary)
+      : null; // mergeProviderResults already includes the analysis error.
     const designStatus =
       designResult.status === 'fulfilled'
         ? applyProviderPlanDesigns(designResult.value.design, providerStatus)
@@ -1231,6 +1230,12 @@ async function runProviderDeepening() {
       providerStatus,
       combineProviderStatuses(reportAnalysisStatus, designStatus),
     );
+    if (retryState.blocked) {
+      // Preserve creative suggestions, but never add generic retry advice.
+      state.providerSummary.next_actions = summaryResult.status === 'fulfilled'
+        ? summaryResult.value.summary.next_actions ?? []
+        : [];
+    }
     return { complete: summaryResult.status === 'fulfilled' && designStatus.applied > 0 };
   } finally {
     if (!operation.isCurrent()) return;
@@ -1273,9 +1278,10 @@ function handleProviderAuthFailure(providerStatus) {
   render();
 }
 
-async function runOneProvider(provider, apiKey, operation) {
+async function runOneProvider(provider, apiKey, operation, retryState) {
   const summary = await runProviderAnalysis({
     provider,
+    retryState,
     signal: operation.signal,
     apiKey,
     report: state.report,
@@ -1288,9 +1294,10 @@ async function runOneProvider(provider, apiKey, operation) {
   return { provider, summary };
 }
 
-async function runOnePlanDesign(provider, apiKey, operation) {
+async function runOnePlanDesign(provider, apiKey, operation, retryState) {
   const design = await runPlanDesignGeneration({
     provider,
+    retryState,
     signal: operation.signal,
     apiKey,
     report: state.report,

@@ -1759,8 +1759,48 @@ test('a typed key rejection requires reconfiguration, but an ordinary scope deni
       },
     }), error => boolAuth(error) === typed);
     assert.equal(confirmations, 0);
-    if (typed) assert.equal(requests, 1);
+    assert.equal(requests, 1);
   }
 
   function boolAuth(error) { return error.category === 'authentication'; }
+});
+
+for (const [status, category, hint] of [
+  [403, 'permission', /権限|許可/],
+  [409, 'unknown_result', /処理結果.*確認/],
+]) {
+  test(`HTTP ${status} stops analysis, planning and drafts without switching models or clearing credentials`, async () => {
+    for (const run of [runProviderAnalysis, runPlanDesignGeneration, runDraftSample]) {
+      let calls = 0;
+      const routes = [];
+      await assert.rejects(run({
+        provider: 'openai', apiKey: OPENAI_TEST_KEY, report: providerDesignReport(),
+        proxyBase: '/api/provider-generate', draftPrompt: '使用タイトル: 確認稿',
+        onModelRoute: ({ phase }) => routes.push(phase),
+        fetchImpl: async url => {
+          assert.equal(url, '/api/provider-generate');
+          calls += 1;
+          return new Response('relay error', { status });
+        },
+      }), error => {
+        assert.equal(error.category, category);
+        assert.match(error.message, hint);
+        assert.match(error.message, /自動再送/);
+        return true;
+      });
+      assert.equal(calls, 1);
+      assert.deepEqual(routes, ['trying', 'failed']);
+    }
+  });
+}
+
+test('a dropped response after a generation POST is not retried', async () => {
+  for (const fail of [() => { throw new TypeError('Failed to fetch'); }, () => new Response('{')]) {
+    let calls = 0;
+    await assert.rejects(runProviderAnalysis({
+      provider: 'openai', apiKey: OPENAI_TEST_KEY, report: providerDesignReport(),
+      fetchImpl: async () => { calls += 1; return fail(); },
+    }), { category: 'unknown_result' });
+    assert.equal(calls, 1);
+  }
 });
